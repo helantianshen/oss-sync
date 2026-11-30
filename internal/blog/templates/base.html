@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme-key="oss-blog-theme">
+<html lang="{{htmlLang .Lang}}" data-theme-key="oss-blog-theme">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,45 +11,45 @@
   <style>html{background:#faf8f4;color:#1f2430;color-scheme:light}html[data-theme="dark"]{background:#16181d;color:#e8e6e0;color-scheme:dark}body{margin:0;min-height:100vh;background:#faf8f4;color:#1f2430}html[data-theme="dark"] body{background:#16181d;color:#e8e6e0}</style>
    <script data-cfasync="false" src="/ui/assets/theme.js?v=2"></script>
    <link rel="stylesheet" href="{{.ThemeBaseURL}}/style.css?v=4">
-   <script defer src="{{.ThemeBaseURL}}/theme.js?v=5"></script>
+   <script defer src="{{.ThemeBaseURL}}/theme.js?v=6"></script>
   <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="/ui/assets/brand.css?v=1">
 </head>
 <body id="top">
-  <a class="skip-link" href="#article-content">跳到文章正文</a>
+  <a class="skip-link" href="#article-content">{{t .Lang "skip_to_article"}}</a>
   <div class="oss-frame">
     <header class="oss-topbar">
-      <span class="oss-brand oss-brand-lockup"><img class="oss-brand-logo" src="/ui/assets/oss-logo.png?v=1" alt="" width="72" height="28"><strong>分享阅读</strong></span>
-      <nav class="oss-actions" aria-label="阅读工具">
-        <div id="theme-switcher" class="theme-switcher" role="group" aria-label="主题模式">
-          <button type="button" class="theme-switcher__btn" data-theme-pref="auto" aria-pressed="false">自动</button>
-          <button type="button" class="theme-switcher__btn" data-theme-pref="light" aria-pressed="false">亮色</button>
-          <button type="button" class="theme-switcher__btn" data-theme-pref="dark" aria-pressed="false">暗色</button>
+      <span class="oss-brand oss-brand-lockup"><img class="oss-brand-logo" src="/ui/assets/oss-logo.png?v=1" alt="" width="72" height="28"><strong>{{t .Lang "shared_reading"}}</strong></span>
+      <nav class="oss-actions" aria-label="{{t .Lang "reading_tools"}}">
+        <div id="theme-switcher" class="theme-switcher" role="group" aria-label="{{t .Lang "theme_mode"}}">
+          <button type="button" class="theme-switcher__btn" data-theme-pref="auto" aria-pressed="false">{{t .Lang "theme_auto"}}</button>
+          <button type="button" class="theme-switcher__btn" data-theme-pref="light" aria-pressed="false">{{t .Lang "theme_light"}}</button>
+          <button type="button" class="theme-switcher__btn" data-theme-pref="dark" aria-pressed="false">{{t .Lang "theme_dark"}}</button>
         </div>
-        {{if .AllowCopy}}<button type="button" class="reading-action" data-copy-article><span data-copy-label>一键复制</span></button>{{end}}
-        <button type="button" class="reading-action" data-back-to-top>返回顶部</button>
+        {{if .AllowCopy}}<button type="button" class="reading-action" data-copy-article><span data-copy-label>{{t .Lang "copy_article"}}</span></button>{{end}}
+        <button type="button" class="reading-action" data-back-to-top>{{t .Lang "back_to_top"}}</button>
       </nav>
     </header>
 
       {{if .CustomHeader}}
-      <section class="oss-custom-fragment oss-custom-fragment--header" aria-label="自定义页眉">
+      <section class="oss-custom-fragment oss-custom-fragment--header" aria-label="{{t .Lang "custom_header"}}">
         <div class="oss-custom-fragment__content">{{.CustomHeader}}</div>
       </section>
       {{end}}
 
       <main class="oss-reading-shell">
         {{if not .IsFolder}}
-        <nav class="reading-toc" aria-label="文章目录" data-reading-toc hidden>
-          <button class="reading-toc__open" type="button" data-toc-open aria-label="展开目录">目录</button>
+        <nav class="reading-toc" aria-label="{{t .Lang "article_toc"}}" data-reading-toc hidden>
+          <button class="reading-toc__open" type="button" data-toc-open aria-label="{{t .Lang "open_toc"}}">{{t .Lang "toc"}}</button>
           <div class="reading-toc__backdrop" data-toc-backdrop hidden></div>
           <div class="reading-toc__panel" data-toc-panel>
             <div class="reading-toc__panel-header">
-              <strong class="reading-toc__panel-title">文章目录</strong>
-              <button class="reading-toc__close" type="button" data-toc-close aria-label="关闭目录">关闭</button>
+              <strong class="reading-toc__panel-title">{{t .Lang "article_toc"}}</strong>
+              <button class="reading-toc__close" type="button" data-toc-close aria-label="{{t .Lang "close_toc"}}">{{t .Lang "close"}}</button>
             </div>
             <details class="reading-toc__disclosure" open>
-              <summary>目录</summary>
+              <summary>{{t .Lang "toc"}}</summary>
               <ol data-toc-list></ol>
             </details>
           </div>
@@ -58,7 +58,7 @@
         <article id="article-content" class="oss-content" data-reading-content {{if .AllowCopy}}data-allow-copy{{end}} tabindex="-1">
         {{if .IsFolder}}
           <h1 class="oss-folder-title">{{.FolderTitle}}</h1>
-          <nav class="oss-tree" aria-label="文件目录">{{.ContentHTML}}</nav>
+          <nav class="oss-tree" aria-label="{{t .Lang "file_tree"}}">{{.ContentHTML}}</nav>
         {{else}}
           {{if .ArticleTitle}}<h1 class="oss-article-title" data-article-title>{{.ArticleTitle}}</h1>{{end}}
           {{.ContentHTML}}
@@ -68,7 +68,7 @@
   </div>
 
   {{if .CustomFooter}}
-  <section class="oss-custom-fragment oss-custom-fragment--footer" aria-label="自定义页脚">
+  <section class="oss-custom-fragment oss-custom-fragment--footer" aria-label="{{t .Lang "custom_footer"}}">
     <div class="oss-custom-fragment__content">{{.CustomFooter}}</div>
   </section>
   {{end}}

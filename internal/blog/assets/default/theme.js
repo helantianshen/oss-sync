@@ -1,6 +1,29 @@
 (() => {
   "use strict";
 
+  // 界面文案跟随服务端渲染的 <html lang>
+  const text = document.documentElement.lang === "en" ? {
+    jumpTo: "Jump to",
+    copied: "Copied",
+    articleCopied: "Article copied to clipboard.",
+    copyArticle: "Copy article",
+    articleCopiedLabel: "Article copied",
+    copyFailed: "Copy failed. Check the browser clipboard permission.",
+    copyCode: "Copy code",
+    copyCodeBlock: "Copy code block",
+    codeCopied: "Code copied to clipboard.",
+  } : {
+    jumpTo: "跳转到",
+    copied: "已复制",
+    articleCopied: "文章已复制到剪贴板。",
+    copyArticle: "一键复制",
+    articleCopiedLabel: "文章已复制",
+    copyFailed: "复制失败，请检查浏览器剪贴板权限。",
+    copyCode: "复制代码",
+    copyCodeBlock: "复制代码块",
+    codeCopied: "代码已复制到剪贴板。",
+  };
+
   const clamp = (value, min, max) => {
     if (value < min) return min;
     if (value > max) return max;
@@ -62,7 +85,7 @@
       const link = document.createElement("a");
       link.href = `#${id}`;
       link.textContent = heading.textContent.trim();
-      link.setAttribute("aria-label", `跳转到 ${link.textContent}`);
+      link.setAttribute("aria-label", `${text.jumpTo} ${link.textContent}`);
       item.append(link);
       list.append(item);
       items.push({ heading, link });
@@ -250,18 +273,18 @@
         const copy = content.cloneNode(true);
         copy.querySelectorAll("[data-copy-article], .code-copy").forEach((control) => control.remove());
         await navigator.clipboard.writeText(copy.innerText.trim());
-        if (label) label.textContent = "已复制";
+        if (label) label.textContent = text.copied;
         button.classList.add("is-success");
-        setStatus("文章已复制到剪贴板。");
-        const original = button.getAttribute("aria-label") || "一键复制";
-        button.setAttribute("aria-label", "文章已复制");
+        setStatus(text.articleCopied);
+        const original = button.getAttribute("aria-label") || text.copyArticle;
+        button.setAttribute("aria-label", text.articleCopiedLabel);
         window.setTimeout(() => {
-          if (label) label.textContent = "一键复制";
+          if (label) label.textContent = text.copyArticle;
           button.classList.remove("is-success");
           button.setAttribute("aria-label", original);
         }, 1600);
       } catch (error) {
-        setStatus("复制失败，请检查浏览器剪贴板权限。");
+        setStatus(text.copyFailed);
       }
     });
   };
@@ -277,20 +300,20 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "code-copy";
-      button.textContent = "复制代码";
-      button.setAttribute("aria-label", "复制代码块");
+      button.textContent = text.copyCode;
+      button.setAttribute("aria-label", text.copyCodeBlock);
       button.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(text);
-          button.textContent = "已复制";
+          button.textContent = text.copied;
           button.classList.add("is-success");
-          setStatus("代码已复制到剪贴板。");
+          setStatus(text.codeCopied);
           window.setTimeout(() => {
-            button.textContent = "复制代码";
+            button.textContent = text.copyCode;
             button.classList.remove("is-success");
           }, 1600);
         } catch (error) {
-          setStatus("复制失败，请检查浏览器剪贴板权限。");
+          setStatus(text.copyFailed);
         }
       });
       const wrapper = document.createElement("div");
