@@ -116,7 +116,7 @@ func (h *Handler) SetPluginDataHooks(runner PluginDataHookRunner) {
 
 // New 创建博客路由处理器并解析内置模板
 func New(db *gorm.DB, cfg *config.Config) (*Handler, error) {
-	tpl, err := template.ParseFS(templatesFS, "templates/*.html")
+	tpl, err := template.New("blog").Funcs(template.FuncMap{"t": shareT, "htmlLang": htmlLang}).ParseFS(templatesFS, "templates/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parse blog templates: %w", err)
 	}
@@ -211,6 +211,8 @@ func basenameNoExt(p string) string {
 }
 
 type renderParams struct {
+	// Lang 是页面界面语言（zh / en），由请求的 ?lang、Cookie 或 Accept-Language 决定
+	Lang          string
 	Title         string
 	ArticleTitle  string
 	ThemeName     string
@@ -318,6 +320,8 @@ func (h *Handler) loadVaultSettings(userID uint, vaultID string) (*models.VaultS
 
 func (h *Handler) renderTemplate(c *gin.Context, p renderParams) {
 	c.Header("X-Robots-Tag", "index, follow")
+	c.Header("Vary", "Accept-Language, Cookie")
+	p.Lang = pageLang(c)
 	if p.MetaDescription == "" {
 		p.MetaDescription = p.Description
 		if !p.IsHome && !p.IsFolder && p.ArticleTitle != "" {
@@ -418,7 +422,7 @@ func (h *Handler) renderBuiltinTheme(c *gin.Context, p renderParams, themeName s
 func (h *Handler) renderRemoved(c *gin.Context) {
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Status(http.StatusNotFound)
-	_ = h.tpl.ExecuteTemplate(c.Writer, "removed.html", nil)
+	_ = h.tpl.ExecuteTemplate(c.Writer, "removed.html", struct{ Lang string }{pageLang(c)})
 }
 
 // isValidShareVisibility 判断分享可见性取值是否合法
@@ -519,7 +523,9 @@ func (h *Handler) redirectToLogin(c *gin.Context) {
 func (h *Handler) renderSharePasswordPrompt(c *gin.Context, share models.Share) {
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Status(http.StatusUnauthorized)
-	c.String(http.StatusUnauthorized, `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>需要密码 · OSS Sync</title><link rel="icon" href="/favicon.ico?v=2"><link rel="stylesheet" href="/ui/assets/brand.css?v=1"></head><body><img class="oss-brand-logo" src="/ui/assets/oss-logo.png?v=1" alt="OSS Sync" width="72" height="28"><form method="get"><label>密码：<input type="password" name="password" required></label><button type="submit">访问</button></form></body></html>`)
+	lang := pageLang(c)
+	esc := template.HTMLEscapeString
+	c.String(http.StatusUnauthorized, `<!DOCTYPE html><html lang="`+htmlLang(lang)+`"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>`+esc(shareT(lang, "password_required"))+` · OSS Sync</title><link rel="icon" href="/favicon.ico?v=2"><link rel="stylesheet" href="/ui/assets/brand.css?v=1"></head><body><img class="oss-brand-logo" src="/ui/assets/oss-logo.png?v=1" alt="OSS Sync" width="72" height="28"><form method="get"><label>`+esc(shareT(lang, "password_label"))+`<input type="password" name="password" required></label><button type="submit">`+esc(shareT(lang, "password_submit"))+`</button></form></body></html>`)
 }
 
 func (h *Handler) handleSingle(c *gin.Context) {

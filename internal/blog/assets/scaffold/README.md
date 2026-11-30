@@ -12,6 +12,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `.Title` | 页面标题 |
+| `.Lang` | 页面界面语言 `zh` / `en`（按 `?lang`、语言 Cookie、`Accept-Language` 选择，默认 `zh`） |
 | `.ThemeName` | 主题名称 |
 | `.ThemeBaseURL` | 主题静态资源基础 URL |
 | `.ThemeConfigJS` | 主题配置 JSON（安全序列化） |
