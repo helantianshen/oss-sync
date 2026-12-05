@@ -35,24 +35,18 @@ Use **OSS Sync and Share** from the Obsidian community plugin marketplace. The G
 
 Supports Linux amd64/arm64. Requires root, running systemd, Python 3, curl, coreutils, `flock`, and `useradd`/`getent`. The installer checks dependencies; it does not install toolchains or Docker.
 
-Choose one download command.
+Choose one command to download and run the installer.
 
 **Direct download from GitHub**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh
+curl -fsSL https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh && sudo bash oss.sh
 ```
 
 **Accelerated download**
 
 ```bash
-curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh
-```
-
-Review the downloaded script, then run it.
-
-```bash
-sudo bash oss.sh
+curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh && sudo bash oss.sh
 ```
 
 Defaults: `/opt/oss-sync`, port `8080`, dedicated `oss-sync` service account. Installation asks for directory, port, capacity, and download source. Manage the service with `sudo oss` afterwards.

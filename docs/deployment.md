@@ -34,11 +34,10 @@ checksums.txt
 ## 安装与目录
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh
-sudo bash oss.sh install
+curl -fsSL https://raw.githubusercontent.com/helantianshen/oss-sync/main/oss.sh -o oss.sh && sudo bash oss.sh install
 ```
 
-执行前应审阅脚本，或从已确认的固定 Release 获取脚本。上面的 `main` 地址会随源码更新；安装阶段对 Release 包及配套脚本的 SHA-256 检查，不等于对首次执行的引导脚本进行了独立签名验证。
+上面的 `main` 地址会随源码更新。需要锁定引导脚本版本时，可使用固定 Release 地址。安装阶段的 SHA-256 校验覆盖 Release 包及其配套脚本。
 
 不带参数时，未安装自动进入安装流程，已安装进入管理菜单；`install` 显式安装或重装。脚本会从自身所在目录或已有 unit 识别部署位置。
 
