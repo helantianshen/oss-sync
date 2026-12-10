@@ -55,11 +55,6 @@ export type OrdinarySyncAction =
       readonly expectedLocal: ExpectedLocalState;
     }
   | {
-      readonly kind: "delete_local_absent";
-      readonly path: string;
-      readonly expectedLocal: ExpectedLocalState;
-    }
-  | {
       readonly kind: "adopt";
       readonly path: string;
       readonly local: OrdinarySyncLocalMeta | null;

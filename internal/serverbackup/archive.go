@@ -36,9 +36,10 @@ const (
 	Full          Kind = "full"
 
 	// MaxUploadBytes bounds both the compressed upload and the extracted payload.
-	MaxUploadBytes = 64 << 30
-	maxMetadata    = 64 << 20
-	formatVersion  = 1
+	MaxUploadBytes  = 64 << 30
+	maxMetadata     = 64 << 20
+	formatVersion   = 1
+	extensionFormat = 2
 )
 
 type Archive struct {
@@ -68,6 +69,7 @@ type snapshot struct {
 	DeviceAccess   []models.DeviceVaultAccess  `json:"device_access"`
 	DeviceVaults   []models.DeviceVault        `json:"device_vaults"`
 	SyncStates     []models.VaultSyncState     `json:"sync_states"`
+	Extensions     *extensionSnapshot          `json:"extensions,omitempty"`
 }
 
 type Manager struct {
@@ -76,10 +78,11 @@ type Manager struct {
 	dir        string
 	maxStorage int64
 	// HTTP mutations and maintenance tasks share this gate with snapshots and restores.
-	gate          sync.RWMutex
-	operation     sync.Mutex
-	mirrorsMu     sync.Mutex
-	activeMirrors map[string]bool
+	gate             sync.RWMutex
+	operation        sync.Mutex
+	mirrorsMu        sync.Mutex
+	activeMirrors    map[string]bool
+	extensionRuntime ExtensionRuntime
 }
 
 func New(db *gorm.DB, dataDir string, maxStorage int64) *Manager {
@@ -243,8 +246,13 @@ func (m *Manager) create(ctx context.Context, kind Kind) (Archive, error) {
 		}
 	}
 	if kind == Full {
+		archive.Format = extensionFormat
 		data.Users = users
 		if err := find(db, &data.Members, &data.Shares, &data.Collaborations, &data.Devices, &data.DeviceAccess, &data.DeviceVaults); err != nil {
+			return Archive{}, err
+		}
+		data.Extensions, err = captureExtensions(ctx, db, root)
+		if err != nil {
 			return Archive{}, err
 		}
 	}
@@ -277,6 +285,13 @@ func (m *Manager) create(ctx context.Context, kind Kind) (Archive, error) {
 			if row.ContentKey != "" {
 				if err := writeBlob(ctx, writer, root, historyEntry(row.ID), row.ContentKey, "", -1); err != nil {
 					return fmt.Errorf("backup history %d: %w", row.ID, err)
+				}
+			}
+		}
+		if data.Extensions != nil {
+			for _, file := range data.Extensions.Files {
+				if err := writeBlob(ctx, writer, root, extensionEntry(file.Path), file.Path, file.Hash, file.Size); err != nil {
+					return fmt.Errorf("backup extension %s: %w", file.Path, err)
 				}
 			}
 		}
@@ -414,7 +429,7 @@ func readHeader(archive *zip.Reader, a *Archive) error {
 	if err := readJSON(archive, "manifest.json", a); err != nil {
 		return err
 	}
-	if a.Format != formatVersion || !validKind(a.Kind) || a.CreatedAt.IsZero() {
+	if (a.Format != formatVersion && (a.Format != extensionFormat || a.Kind != Full)) || !validKind(a.Kind) || a.CreatedAt.IsZero() {
 		return errors.New("unsupported backup format")
 	}
 	return nil
@@ -485,6 +500,11 @@ func (s snapshot) blobSpecs() map[string]blobSpec {
 			result[historyEntry(row.ID)] = blobSpec{size: -1}
 		}
 	}
+	if s.Extensions != nil {
+		for _, file := range s.Extensions.Files {
+			result[extensionEntry(file.Path)] = blobSpec{file.Hash, file.Size}
+		}
+	}
 	return result
 }
 
@@ -540,6 +560,14 @@ func readBlob(entry *zip.File, dest io.Writer, hash string, size int64) error {
 }
 
 func (s snapshot) validate() error {
+	if (s.Extensions != nil) != (s.Format == extensionFormat && s.Kind == Full) {
+		return errors.New("invalid extension backup metadata")
+	}
+	if s.Extensions != nil {
+		if err := s.Extensions.validate(); err != nil {
+			return err
+		}
+	}
 	vaults := make(map[string]uint, len(s.Vaults))
 	for _, v := range s.Vaults {
 		parsed, err := uuid.Parse(v.ID)

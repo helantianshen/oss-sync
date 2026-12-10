@@ -14,7 +14,7 @@ func init() {
 		"backup.import":             {"导入备份", "Import backup"},
 		"backup.export":             {"导出", "Export"},
 		"backup.restore":            {"恢复", "Restore"},
-		"backup.restore_confirm":    {"恢复会覆盖备份涉及的当前内容或设置。文章备份需要原仓库，完整备份恢复后需要重新登录。确定恢复吗？", "Restore replaces the current content or settings covered by the backup. Article backups require the original vaults. Full restore requires signing in again. Continue?"},
+		"backup.restore_confirm":    {"恢复会覆盖备份涉及的内容或设置。文章备份需要原仓库。完整备份可能恢复并启动服务端插件，请确认备份来源可信。完整恢复后需要重新登录。确定恢复吗？", "Restore replaces the content or settings covered by the backup. Article backups require the original vaults. A full backup can restore and start server plugins, so verify that you trust the backup source. Sign in again after a full restore. Continue?"},
 		"backup.delete_confirm":     {"删除这份备份？", "Delete this backup?"},
 		"backup.empty":              {"暂无备份。", "No backups yet."},
 		"backup.missing":            {"有 %d 项回收站或历史正文在创建备份时已缺失。", "%d recycle-bin or history bodies were already missing when the backup was created."},

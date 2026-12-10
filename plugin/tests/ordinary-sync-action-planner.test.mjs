@@ -69,6 +69,24 @@ test("远端删除只能删除未改动的本地文件，本地新修改必须�
   });
 });
 
+test("恢复的快照缺少有基线的笔记时保留本地副本并登记冲突", async (t) => {
+  const { planOrdinarySyncActions } = await loadSource(t, "ordinary-sync-action-planner");
+  const path = "newer-than-backup.md";
+  const note = local(path);
+  const result = planOrdinarySyncActions(input({
+    forceFull: true, recoverySnapshot: true,
+    baseline: new Map([[path, base()]]),
+    localByPath: new Map([[path, note]]),
+    vaultPaths: [path],
+  }));
+  assert.deepEqual(result.actions, [{
+    kind: "conflict", path, local: note,
+    remote: remote(path, { deleted: true, hash: "", size: 0, mtime: 0, revision: 0 }),
+    expectedLocal: { kind: "hash", hash: "base-hash" },
+  }]);
+  assert.deepEqual(result.removedBaselinePaths, []);
+});
+
 test("完整扫描仍排除移动的两端和已有冲突，不下载覆盖或丢弃它们的待办", async (t) => {
   const { planOrdinarySyncActions } = await loadSource(t, "ordinary-sync-action-planner");
   const safe = local("safe.md", "safe-edit");

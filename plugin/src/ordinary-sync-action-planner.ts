@@ -119,8 +119,6 @@ export function planOrdinarySyncActions(input: OrdinarySyncPlannerInput): Ordina
       } else if (local === null) {
         removedSet.add(path);
         if (operation !== undefined) obsoleteSet.add(operation.id);
-      } else if (local.hash === base.serverHash) {
-        actions.push({ kind: "delete_local_absent", path, expectedLocal: expected(local) });
       } else if (autoConfiguration) {
         actions.push({ kind: "upload", path, local, baseRevision: 0, operationID: operation?.id ?? createOperationId(), operation });
       } else {

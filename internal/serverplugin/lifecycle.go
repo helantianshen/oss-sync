@@ -197,9 +197,8 @@ func (m *Manager) Delete(id string) error {
 	return nil
 }
 
-// Close 关闭全部插件实例并释放 WASM 运行时
-// 各实例关闭错误合并返回
-func (m *Manager) Close(ctx context.Context) error {
+// Unload 关闭已加载的插件实例，保留运行时以便重新加载。
+func (m *Manager) Unload(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var closeErrors []error
@@ -210,10 +209,12 @@ func (m *Manager) Close(ctx context.Context) error {
 	}
 	m.modules = make(map[string]pluginInstance)
 	m.registrations = make(map[string]ExtensionRegistration)
-	if err := m.runtime.Close(ctx); err != nil {
-		closeErrors = append(closeErrors, err)
-	}
 	return errors.Join(closeErrors...)
+}
+
+// Close 关闭全部插件实例并释放 WASM 运行时。
+func (m *Manager) Close(ctx context.Context) error {
+	return errors.Join(m.Unload(ctx), m.runtime.Close(ctx))
 }
 
 // loadRecord 校验并加载单个插件实例

@@ -21,7 +21,7 @@ import (
 	"github.com/helantianshen/oss-sync/internal/models"
 )
 
-func (m *Manager) Restore(ctx context.Context, id string) error {
+func (m *Manager) Restore(ctx context.Context, id string) (restoreErr error) {
 	file, header, err := m.Open(id)
 	if err != nil {
 		return err
@@ -88,6 +88,50 @@ func (m *Manager) Restore(ctx context.Context, id string) error {
 		}
 	}
 
+	var extensions *extensionSwap
+	if data.Extensions != nil {
+		dir := ".oss-extensions-restore-" + stage.gen
+		cleanup := true
+		defer func() {
+			if cleanup {
+				if err := root.RemoveAll(dir); err != nil {
+					log.Printf("[OSS backup] cleanup of staged extensions failed: %v", err)
+				}
+			}
+		}()
+		if err := data.Extensions.stage(ctx, root, dir, blobs); err != nil {
+			return err
+		}
+		extensions = &extensionSwap{root: root, dir: dir}
+		if m.extensionRuntime != nil {
+			defer func() {
+				if !cleanup {
+					return
+				}
+				reloadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+				defer cancel()
+				if err := m.extensionRuntime.LoadEnabled(reloadCtx); err != nil {
+					message := "restart existing plugins after failed restore"
+					if committed {
+						message = "backup restored but some plugins failed to start"
+					}
+					restoreErr = errors.Join(restoreErr, fmt.Errorf("%s: %w", message, err))
+				}
+			}()
+			if err := m.extensionRuntime.Unload(ctx); err != nil {
+				return err
+			}
+		}
+		defer func() {
+			if !committed {
+				if err := extensions.rollback(); err != nil {
+					cleanup = false
+					restoreErr = errors.Join(restoreErr, fmt.Errorf("restore original extensions from %s: %w", dir, err))
+				}
+			}
+		}()
+	}
+
 	var oldFiles []models.File
 	var oldHistory []models.FileHistory
 	err = db.Transaction(func(tx *gorm.DB) error {
@@ -106,7 +150,16 @@ func (m *Manager) Restore(ctx context.Context, id string) error {
 		} else if err := restoreArticles(tx, &data, &oldFiles, &oldHistory); err != nil {
 			return err
 		}
-		return restoreRevisions(tx, data, states)
+		if err := restoreRevisions(tx, data, states); err != nil {
+			return err
+		}
+		if extensions != nil {
+			if err := restoreExtensions(tx, *data.Extensions); err != nil {
+				return err
+			}
+			return extensions.install()
+		}
+		return nil
 	})
 	if err != nil {
 		return err

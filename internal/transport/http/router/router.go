@@ -53,6 +53,9 @@ func Build(deps Dependencies) (*gin.Engine, error) {
 	if deps.Backups == nil {
 		deps.Backups = serverbackup.New(deps.DB, deps.Cfg.Storage.DataDir, deps.Cfg.Storage.MaxTotalSizeBytes())
 	}
+	if deps.PluginManager != nil {
+		deps.Backups.SetExtensionRuntime(deps.PluginManager)
+	}
 	r.Use(backupGate(deps.Backups))
 	if deps.PluginManager != nil {
 		r.Use(deps.PluginManager.Middleware(deps.Cfg))

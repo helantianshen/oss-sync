@@ -1052,7 +1052,6 @@ export class SyncEngine {
         case "delete_remote": return await this.applyRemoteDeleteRequest(vaultID, action);
         case "download": return await this.applyDownload(vaultID, action.remote, action.expectedLocal);
         case "delete_local": return await this.applyRemoteDelete(action.remote, action.expectedLocal);
-        case "delete_local_absent": return await this.applyCompactedDelete(action);
         case "adopt": return await this.applyAdopt(action);
         case "conflict": return await this.applyConflict(action);
         case "reconcile": return await this.resolveReconciliation(vaultID, action);
@@ -1191,21 +1190,6 @@ export class SyncEngine {
     this.baseline.set(remote.path, this.deletedAcknowledgement(remote, appeared));
     this.baseline.removePendingForPath(remote.path);
     if (appeared) this.baseline.putPending({ id: operationID(), kind: "upsert", path: remote.path, createdAt: Date.now() });
-    return { kind: "resolved" };
-  }
-
-  /**
-   * 本地文件缺失时的删除动作，远端元数据由路径推导
-   * 历史压缩后远端已无该文件记录，无法比对修订号，直接移除基线与待办
-   */
-  private async applyCompactedDelete(action: Extract<OrdinarySyncAction, { readonly kind: "delete_local_absent" }>): Promise<OrdinarySyncActionOutcome> {
-    const remote = compactedDeleteMeta(action.path, this.vault.configDir);
-    const deleted = await this.ordinaryFileAccess.deleteExact(action.path, action.expectedLocal);
-    if (deleted.kind === "stale") {
-      return this.conflictOutcome(action.path, deleted.actual, remote);
-    }
-    this.baseline.remove(action.path);
-    this.baseline.removePendingForPath(action.path);
     return { kind: "resolved" };
   }
 
@@ -1587,11 +1571,6 @@ function conflictToMeta(conflict: ConflictEntry): SyncFileMeta {
     revision: conflict.remoteRevision,
     deleted: conflict.remoteDeleted,
   };
-}
-
-/** 历史压缩后构造删除元数据，修订号为 0 表示无可比对版本 */
-function compactedDeleteMeta(path: string, configDir: string): SyncFileMeta {
-  return { path, type: classifySyncPath(path, configDir), hash: "", size: 0, mtime: 0, revision: 0, deleted: true };
 }
 
 /** 拷贝为独立 ArrayBuffer，避免把可能被复用的底层缓冲区交给传输层 */
