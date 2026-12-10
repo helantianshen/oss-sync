@@ -9,7 +9,7 @@ import {
   type ConflictEntry,
   type PendingOperation,
 } from "./baseline.js";
-import { buildSyncPathFilter, shouldSync, classifySyncPath, configurationRelativePath, type SyncPathRules } from "./blacklist.js";
+import { buildSyncPathFilter, shouldSync, configurationRelativePath, type SyncPathRules } from "./blacklist.js";
 import type { ConflictResolution } from "./conflict-modal.js";
 import type { Diagnostics } from "./diagnostics.js";
 import { diagnosticErrorDetails } from "./diagnostic-report";
