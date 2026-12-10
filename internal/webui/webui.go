@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -25,13 +24,14 @@ import (
 	"github.com/helantianshen/oss-sync/internal/serverplugin"
 	"github.com/helantianshen/oss-sync/internal/update"
 	"github.com/helantianshen/oss-sync/internal/vaultaccess"
+	"github.com/helantianshen/oss-sync/internal/weblang"
 )
 
 // sessionCookie 是登录后网页会话的 HttpOnly cookie
 const (
 	sessionCookie     = "oss_web_session"
 	csrfCookie        = "oss_csrf"
-	webLanguageCookie = "oss_web_language"
+	webLanguageCookie = weblang.Cookie
 )
 
 //go:embed templates/*.html templates/partials/*.html assets/*
@@ -411,49 +411,7 @@ func cookieValue(c *gin.Context, name string) string {
 }
 
 func requestedWebLanguage(c *gin.Context) string {
-	for _, candidate := range []string{c.Query("lang"), cookieValue(c, webLanguageCookie)} {
-		if candidate == "zh" || candidate == "en" {
-			return candidate
-		}
-	}
-	accept := c.GetHeader("Accept-Language")
-	if accept == "" {
-		return ""
-	}
-	// 遍历所有语言段，按 q 值选择客户端偏好最高的支持语言
-	// q=0 表示客户端明确不接受该语言，必须排除
-	bestLang := ""
-	bestQ := -1.0
-	for _, part := range strings.Split(accept, ",") {
-		piece := strings.TrimSpace(part)
-		q := 1.0
-		if idx := strings.Index(piece, ";"); idx >= 0 {
-			params := piece[idx+1:]
-			piece = piece[:idx]
-			if qi := strings.Index(params, "q="); qi >= 0 {
-				if parsed, err := strconv.ParseFloat(strings.TrimSpace(params[qi+2:]), 64); err == nil {
-					q = parsed
-				}
-			}
-		}
-		tag := strings.TrimSpace(piece)
-		// 取主语言子标签：zh-CN -> zh, en-US -> en
-		if idx := strings.Index(tag, "-"); idx > 0 {
-			tag = tag[:idx]
-		}
-		tag = strings.ToLower(tag)
-		if tag != "zh" && tag != "en" {
-			continue
-		}
-		if q > bestQ {
-			bestLang = tag
-			bestQ = q
-		}
-	}
-	if bestQ <= 0 {
-		return ""
-	}
-	return bestLang
+	return weblang.Requested(c)
 }
 
 func (h *Handler) t(c *gin.Context, key string, args ...any) string {
