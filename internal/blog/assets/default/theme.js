@@ -295,8 +295,8 @@
     const setStatus = getCopyMessageArea();
     content.querySelectorAll("pre").forEach((block) => {
       const code = block.querySelector("code");
-      const text = (code ? code.textContent : block.textContent).trim();
-      if (!text) return;
+      const codeText = (code ? code.textContent : block.textContent).trim();
+      if (!codeText) return;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "code-copy";
@@ -304,7 +304,7 @@
       button.setAttribute("aria-label", text.copyCodeBlock);
       button.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(text);
+          await navigator.clipboard.writeText(codeText);
           button.textContent = text.copied;
           button.classList.add("is-success");
           setStatus(text.codeCopied);
